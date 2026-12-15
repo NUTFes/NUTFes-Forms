@@ -51,9 +51,9 @@ Google Form の次の課題を解決する、技大祭実行委員会(NUTFes)専
 |---|---|---|---|
 | SM-1 | 質問ごとの離脱数を集計できる | セッション要約CSV(FR-064)で、質問を操作したあと送信しなかった回答セッションすべてに「最後に操作した質問」が入っていることを E2E テスト E-05 で確認する | 対象の回答セッションの 100% |
 | SM-2 | 回答完了率を算出できる | 完了率 = 送信済みの回答セッション数 ÷ 開始された回答セッション数(プレビューと記録停止を除く)。セッション要約CSVから算出する | 算出できること。本番の目標値は【仮定】60% 以上 |
-| SM-3 | 行動ログの欠損が少ない | 本番データで、ページ読み込み(`page_load_id`)ごとのクライアントイベント連番(`seq`)の欠番数の合計 ÷ 最大連番の合計。末尾のイベントがまとめて失われた場合は数えられない | 1% 以下 |
+| SM-3 | 行動ログの欠損が少ない | 本番データの行動ログCSV(AC-063-1)から求めた、ページ読み込み(`page_load_id`)ごとのクライアントイベント連番(`seq`)の欠番数の合計 ÷ 最大連番の合計。末尾のイベントがまとめて失われた場合は数えられない | 1% 以下 |
 | SM-4 | 回答の送信に失敗しない | 本番期間中の送信リクエストのうち、サーバーエラー(5xx)になった割合 | 0.5% 未満 |
-| SM-5 | 本番期間中に止まらない | NFR-060 の方法で数えた、本番期間中の回答画面の停止時間の合計 | 15 分以内 |
+| SM-5 | 本番期間中に止まらない | NFR-060 の方法で数えた、本番期間中の回答画面の停止時間の合計 | 30 分以内 |
 | SM-6 | 回答にかかる時間を把握できる | セッション要約CSVの所要秒数の中央値を端末種別ごとに算出する | 算出できること(目標値なし。翌年のフォーム設計に使う) |
 
 ### 1.4 スコープ
@@ -376,7 +376,7 @@ Google Form の「回答の検証」と同等のルールを定義する。種�
 - **AC-030-2** Given 存在しない、または公開版のないスラッグ / When 開く / Then 404 を返す
 - **AC-030-3** Given forms の入口 API がタイムアウトまたは 5xx を返し、そのスラッグの入口キャッシュがある / When 開く / Then キャッシュを使って回答セッションを作る。Given キャッシュもない / Then 503 で「一時的に利用できません」を表示する
 - **AC-030-4** Given 公開版の定義がスナップショットとして保存済み / When 同じ版で別の回答セッションを作る / Then forms の公開版 API を呼ばない
-- **AC-030-5** Given 進行中の回答セッションの Cookie / When `?new=1` 付きで開く / Then 新しい回答セッションが作られ、元の回答セッションは変わらない
+- **AC-030-5** Given 進行中の回答セッションの Cookie / When `?new=true` 付きで開く / Then 新しい回答セッションが作られ、元の回答セッションは変わらない
 - **AC-030-6** Given 改ざんされた Cookie / When 開く / Then Cookie がないものとして扱い、新しい回答セッションを作る
 - **AC-030-7** Given 同じ IP アドレスから 1 分間に 60 回回答セッションを作成済み / When 61 回目を開く / Then 429 を返す(数え方は 5.9 の「回数制限」)
 - **AC-030-8** Given 5.4 の端末種別の規則の各パターンの User-Agent(513 文字以上のものを含む) / When 回答セッションを作る / Then `user_agent` は先頭 512 文字で保存され、`device_type` は規則どおりの値になる
@@ -436,11 +436,11 @@ Google Form の「回答の検証」と同等のルールを定義する。種�
 
 - **AC-036-1** Given すべての表示中セクションの検証を通る回答セッション / When 「送信」を押す / Then 送信時点で表示条件を満たす質問の回答だけを持つ回答が保存され、回答セッションは `submitted` になり、`/f/{slug}/done` へ 303 で遷移し、`response.submitted` が Outbox に積まれる
 - **AC-036-2** Given 送信済み / When 完了画面を表示する / Then 確認メッセージ(エスケープ済み、改行は `<br>`)が表示される
-- **AC-036-3** Given 「別の回答を送信するためのリンクを表示」がオン / When 完了画面を表示する / Then `/f/{slug}?new=1` への「別の回答を送信」リンクが表示される。オフなら表示されない
+- **AC-036-3** Given 「別の回答を送信するためのリンクを表示」がオン / When 完了画面を表示する / Then `/f/{slug}?new=true` への「別の回答を送信」リンクが表示される。オフなら表示されない
 - **AC-036-4** Given 送信済みの回答セッション / When 同じ回答セッションでもう一度「送信」の POST を送る / Then 回答は増えず、完了画面へ遷移する
 - **AC-036-5** Given 送信済みの回答セッションの Cookie / When `/f/{slug}` を開く / Then 新しい回答セッションが作られる
 - **AC-036-6** Given 送信済みでない回答セッション、または Cookie なし / When `/f/{slug}/done` を開く / Then `/f/{slug}` へ 302 でリダイレクトされる
-- **AC-036-7** Given 現在のセクションは正しいが、前のセクションの下書き回答が検証に通らない(例:戻って属性を変えたことで新しく表示された必須の質問が未回答) / When 「送信」を押す / Then 回答は保存されず、エラーを含む最初のセクションを現在のセクションにして(`section_history` にも追加する)、422 でエラーとともに表示する
+- **AC-036-7** Given 現在のセクションは正しいが、前のセクションの下書き回答が検証に通らない(例:戻って属性を変えたことで新しく表示された必須の質問が未回答) / When 「送信」を押す / Then 回答は保存されず、エラーを含む最初のセクションを現在のセクションにして(`section_history` にも追加する)、422 でエラーとともに表示する。このとき、`validation.failed`(`action=submit`、`section_id` は「送信」を押したセクション)に続けて、`section.navigated`(`from_section_id` は「送信」を押したセクション、`to_section_id` はエラーを含む最初のセクション、`direction=error`)を Outbox に積む
 
 #### FR-037 進行状況バー(responses / Must)
 進行率の計算式は 5.7 のとおり。
@@ -479,7 +479,7 @@ Google Form の「回答の検証」と同等のルールを定義する。種�
 - **AC-041-2** Given 質問の入力要素 / When フォーカスして外す / Then `question_focus` と、滞在ミリ秒を含む `question_blur` が送られる
 - **AC-041-3** Given ラジオボタンなどの選択肢系 / When 選択を変える / Then 選んだ選択肢 ID を含む `answer_change` が送られる。Given 記述式・段落 / When 入力する / Then 最後の入力から 1 秒後に、文字数だけを含む `answer_change` が送られ、入力内容は送られない
 - **AC-041-4** Given イベント / When 20 件たまる、または最初の未送信イベントから 5 秒経つ / Then まとめて送られる。`pagehide` のときは `page_hide` を追加し、`navigator.sendBeacon` で残りを送る
-- **AC-041-5** Given 送信の失敗 / When 応答を受け取る / Then 次のとおり扱う。ネットワークエラーと 5xx:未送信イベントを `sessionStorage` に保持し、5・10・20・40・60 秒(以後 60 秒)の間隔で再送する。429:60 秒後に再送する。401(トークンの期限切れ):保持したまま再送をやめ、次のページ表示時に新しいトークンで送る。400・413:そのバッチを破棄する。どの場合も、次のページ表示時に保持分を再送する。保持は最大 500 件で、超えたら古いものから捨てる
+- **AC-041-5** Given 送信の失敗 / When 応答を受け取る / Then 次のとおり扱う。ネットワークエラーと 5xx:未送信イベントを `sessionStorage` に保持し、5・10・20・40・60 秒(以後 60 秒)の間隔で再送する。429:60 秒後に再送する。401(トークンの期限切れ):保持したまま再送をやめ、次のページ表示時に新しいトークンで送る。400・413:そのバッチを破棄する。どの場合も、次のページ表示時に保持分を再送する。保持は最大 500 件で、超えたら古いものから捨てる。再送も含め、1 回の送信は 100 件以内・本文 64KB 以内(AC-050-4)に分け、古い順に送る(`sendBeacon` も同じ)
 - **AC-041-6** Given events が応答しない / When 回答者が「送信」を押す / Then 回答の送信は成功する(ログの失敗が回答を妨げない)
 - **AC-041-7** Given ページの読み込み / When イベントを送る / Then `logger.js` は読み込みごとに新しい `page_load_id`(UUID)を作り、そのページのイベントすべてに付ける。`seq` は `page_load_id` ごとに 1 から連続して増える。再送するイベントは元の `page_load_id`・`seq` のまま送る
 - **AC-041-8** Given 記録停止した回答セッション / When 回答画面を表示する / Then `logger.js` とログトークンは出力されない
@@ -510,7 +510,7 @@ Google Form の「回答の検証」と同等のルールを定義する。種�
 #### FR-045 プレビュー表示(responses / Should)
 
 - **AC-045-1** Given 編集権限のある作成者 / When `/f/{slug}/preview?new=true` を開く / Then forms からドラフトを取得して新しいプレビュー用の回答セッション(`is_preview=true`、定義は `preview_definition` に固定)を作り、本番の回答セッションとは別の Cookie(5.6)で保持して表示する。画面上部に「プレビュー」と表示され、受付状態に関係なく表示できる。`new` なしで開いたときは、Cookie のプレビュー用の回答セッションを続ける
-- **AC-045-2** Given プレビュー用の回答セッション / When 遷移・送信する / Then メッセージは Outbox に書かれず、`logger.js` は出力されない
+- **AC-045-2** Given プレビュー用の回答セッション / When 遷移・送信する / Then メッセージは Outbox に書かれず、`logger.js` は出力されない。送信すると Response は作らずに回答セッションを `submitted` にし、`/f/{slug}/preview/done` に移る。この画面には確認メッセージと、もう一度プレビューするためのリンク(`/f/{slug}/preview?new=true`)を表示する
 - **AC-045-3** Given 編集権限のない作成者 / When 開く / Then 403 を返す
 
 #### FR-046 回答データ内部 API(responses / Must)
@@ -556,7 +556,7 @@ Google Form の「回答の検証」と同等のルールを定義する。種�
 
 #### FR-053 イベント取得 API(events / Must)
 
-- **AC-053-1** Given サービストークン(exports) / When `GET /internal/events/v1/forms/{form_id}/events` を呼ぶ / Then そのフォームのイベントを(回答セッションID、発生時刻、内部連番)の順に最大 `limit`(既定 2,000、上限 5,000)件と `next_cursor` を返す
+- **AC-053-1** Given サービストークン(exports) / When `GET /internal/events/v1/forms/{form_id}/events` を呼ぶ / Then そのフォームのイベントを(回答セッションID、`occurred_at`、内部連番)の順に最大 `limit`(既定 2,000、上限 5,000)件と `next_cursor` を返す
 - **AC-053-2** Given `next_cursor` / When 次のページを呼ぶ / Then 重複も欠落もなく続きを返す
 
 #### FR-054 セッション要約 API(events / Must)
@@ -594,7 +594,7 @@ CSV の共通形式:UTF-8(BOM 付き)、改行 CRLF、RFC 4180 のクォート�
 
 #### FR-063 行動ログCSV(exports / Must)
 
-- **AC-063-1** Given イベント / When 行動ログCSV をダウンロードする / Then 1 イベント 1 行で、列は `回答セッションID`・`イベントID`・`発生元`・`種別`・`連番`・`セクションID`・`セクションタイトル`・`質問キー`・`質問タイトル`・`クライアント時刻`・`サーバー受信時刻`・`詳細`(JSON)になる
+- **AC-063-1** Given イベント / When 行動ログCSV をダウンロードする / Then 1 イベント 1 行で、AC-053-1 の順に出力する。列は `回答セッションID`・`イベントID`・`発生元`・`種別`・`ページ読み込みID`・`連番`・`セクションID`・`セクションタイトル`・`質問キー`・`質問タイトル`・`クライアント時刻`・`記録時刻`・`サーバー受信時刻`・`詳細`(JSON)になる。`ページ読み込みID` は `page_load_id`、`連番` は `seq`(ページ読み込みごとの連番)、`クライアント時刻` は `client_ts`、`記録時刻` は `occurred_at`、`サーバー受信時刻` は `received_at` を出す。サーバーイベントでは `ページ読み込みID`・`連番`・`クライアント時刻` を空欄にする
 - **AC-063-2** Given 版によってタイトルが違う質問 / When 出力する / Then そのイベントの版のタイトルとキーを使う
 
 #### FR-064 セッション要約CSV(exports / Must)
@@ -605,7 +605,7 @@ CSV の共通形式:UTF-8(BOM 付き)、改行 CRLF、RFC 4180 のクォート�
 | `版番号` | responses の `version_id` に対応する `version_no` |
 | `開始日時` | responses の `started_at` |
 | `最終操作日時` | responses の `last_activity_at` と events の `last_event_at` のうち新しい方(記録停止は `last_activity_at` のみ) |
-| `所要秒数` | 送信済みは `submitted_at` − `started_at`、それ以外は `最終操作日時` − `started_at`(秒、切り捨て) |
+| `所要秒数` | `status=submitted` なら `submitted_at` − `started_at`、それ以外は `最終操作日時` − `started_at`(秒、切り捨て) |
 | `状態` | `logging_opted_out` が真なら「記録停止」、そうでなく `status=submitted` なら「送信済み」、それ以外は「未送信」 |
 | `最後に表示したセクション` | events の `last_section_id` のセクションのタイトル(回答した公開版のもの) |
 | `最後に操作した質問キー`・`最後に操作した質問タイトル` | events の `last_item_id` の質問のキーとタイトル(同上) |
@@ -700,7 +700,7 @@ CSV の共通形式:UTF-8(BOM 付き)、改行 CRLF、RFC 4180 のクォート�
 
 | ID | 要件 |
 |---|---|
-| NFR-060 | 本番期間(技大祭の 2 日間の 9:00〜18:00、計 1,080 分)の回答画面の停止時間の合計を 15 分以内(稼働率 98.6% 以上)とする。停止時間は、外部監視(5 分間隔)で `/f/healthz` の確認に失敗した回数 × 5 分で数える。1 回の停止が 15 分を超える見込みなら予備フォームに切り替える(G8)。【仮定】予備フォームに切り替えてからシステムを戻すまでの時間(RTO 1 時間以内、NFR-061)は、回答を受け付けられているため停止時間に数えない。停止時間に数えるのは、停止の発生から予備フォームへの切り替えまでの時間とする(Q-25)。計画停止は本番期間外に行う |
+| NFR-060 | 本番期間(技大祭の 2 日間の 9:00〜18:00、計 1,080 分)の回答画面の停止時間の合計を 30 分以内(稼働率 97.2% 以上)とする。停止時間は、外部監視(5 分間隔)で `/f/readyz`(responses の DB への接続まで確認する。5.9)の確認に失敗した回数 × 5 分で数える。予備フォームへの切り替えの基準:監視で停止を検知してから 10 分たっても復旧の見込みがなければ切り替える。見込みがないと分かった時点で、10 分を待たずに切り替えてもよい(判断する人は G8)。30 分は、切り替え 1 回分(検知の遅れ 最大 5 分 + 判断まで 10 分 + 切り替えの作業と DNS の反映 最大 10 分)を見込んだ値である。【仮定】予備フォームに切り替えてからシステムを戻すまでの時間(RTO 1 時間以内、NFR-061)は、回答を受け付けられているため停止時間に数えない。停止時間に数えるのは、停止の発生から予備フォームへの切り替えまでの時間とする(Q-25)。計画停止は本番期間外に行う |
 | NFR-061 | 復旧目標:RPO は本番期間中 15 分・それ以外 24 時間、RTO は 1 時間 |
 | NFR-062 | 障害を局所化する。events または exports が停止しても回答・送信は継続できる。forms が停止しても、入口キャッシュとスナップショットのあるフォームは新しい回答セッションを開始できる |
 | NFR-063 | 本番の 2 週間前から本番終了まではデプロイを凍結し、指示役が承認した障害修正だけを反映する |
@@ -788,7 +788,7 @@ flowchart LR
 | type | 送り手 | 受け手 | data |
 |---|---|---|---|
 | `session.started` | responses | events | `session_id`、`form_id`、`version_id`、`started_at`、`first_section_id`(最初に表示したセクション)、`device_type`、`prefilled_item_ids` |
-| `section.navigated` | responses | events | `session_id`、`form_id`、`version_id`、`from_section_id`、`to_section_id`、`direction`(`next`・`back`) |
+| `section.navigated` | responses | events | `session_id`、`form_id`、`version_id`、`from_section_id`、`to_section_id`、`direction`(`next`・`back`・`error`。`error` は送信時のエラーで前のセクションに移したとき(AC-036-7)) |
 | `validation.failed` | responses | events | `session_id`、`form_id`、`version_id`、`section_id`、`action`(`next`・`submit`)、`errors`(`item_id` と `code` の配列) |
 | `response.submitted` | responses | events | `session_id`、`form_id`、`version_id`、`submitted_at` |
 | `session.logging_opted_out` | responses | events | `session_id`、`form_id` |
@@ -889,14 +889,15 @@ sequenceDiagram
 
 | メソッド | パス | 認証 | 入力 | 成功時 | エラー |
 |---|---|---|---|---|---|
-| GET | `/f/{slug}` | Cookie(任意) | `p.{key}`、`new` | 現在のセクション、または受付終了画面 | 404 / 429 / 503 |
+| GET | `/f/{slug}` | Cookie(任意) | `p.{key}`、`new` | 現在のセクション、または受付終了画面 | 400 / 404 / 429 / 503 |
 | POST | `/f/{slug}` | CSRF | `section_id`、`action`(`next`・`back`・`submit`)、回答(5.5)、ファイル | 303 `/f/{slug}` または `/f/{slug}/done` | 422 エラー付きで再表示 |
 | GET | `/f/{slug}/done` | Cookie | — | 完了画面 | 302 `/f/{slug}` |
 | GET | `/f/{slug}/logging` | Cookie | — | 行動ログの説明画面 | — |
 | POST | `/f/{slug}/logging/opt-out` | CSRF | — | 303 `/f/{slug}` | — |
-| GET・POST | `/f/{slug}/preview` | JWT(can_edit)(POST は + CSRF) | `new`(GET)、回答(POST) | プレビュー画面 | 403 |
+| GET・POST | `/f/{slug}/preview` | JWT(can_edit)(POST は + CSRF) | `new`(GET)、回答(POST) | プレビュー画面 | 400 / 403 |
+| GET | `/f/{slug}/preview/done` | JWT(can_edit) | — | プレビューの完了画面(AC-045-2) | 403 |
 | GET | `/uploads/{file_id}` | JWT(can_export) | — | ファイル(attachment) | 403 / 404 |
-| GET | `/internal/responses/v1/forms/{form_id}/sessions` | サービストークン(exports) | `status`(`all`・`submitted`・`in_progress`)、`order`(`started_at`・`submitted_at`)、`cursor`、`limit` | `items`、`next_cursor` | 401 |
+| GET | `/internal/responses/v1/forms/{form_id}/sessions` | サービストークン(exports) | `status`(`all`・`submitted`・`in_progress`)、`order`(`started_at`・`submitted_at`)、`cursor`、`limit` | `items`、`next_cursor` | 400 / 401 |
 | POST | `/internal/responses/v1/messages` | サービストークン(forms) | メッセージ(5.2) | 202 | 400 / 401 |
 
 `sessions` の各要素:`session_id`、`form_id`、`version_id`、`status`(`in_progress`・`submitted`)、`logging_opted_out`、`started_at`、`last_activity_at`、`submitted_at`、`device_type`、`prefilled_item_ids`、`answers`(送信済みは回答、進行中は下書き回答。`item_id` → 回答値の正規形)。
@@ -917,7 +918,7 @@ sequenceDiagram
 | メソッド | パス | 認証 | 入力 | 成功時 | エラー |
 |---|---|---|---|---|---|
 | GET | `/exports/forms/{form_id}` | JWT(can_export) | — | ダウンロード画面 | 403 / 404 |
-| GET | `/exports/forms/{form_id}/responses.csv` | JWT(can_export) | `include_unsubmitted` | CSV(attachment) | 403 / 404 / 503 |
+| GET | `/exports/forms/{form_id}/responses.csv` | JWT(can_export) | `include_unsubmitted` | CSV(attachment) | 400 / 403 / 404 / 503 |
 | GET | `/exports/forms/{form_id}/events.csv` | JWT(can_export) | — | CSV(attachment) | 403 / 404 / 503 |
 | GET | `/exports/forms/{form_id}/sessions.csv` | JWT(can_export) | — | CSV(attachment) | 403 / 404 / 503 |
 
@@ -947,7 +948,7 @@ CSV のファイル名は `{slug}_{kind}_{YYYYMMDD-HHMMSS}.csv`(`kind` は `resp
 
 | エンティティ | 主な項目 | 関係・備考 |
 |---|---|---|
-| FormEntryCache | `slug`(主キー)、`form_id`、`payload`(入口 API の応答)、`fetched_at` | forms の入口 API の複製(読み取り用)。60 秒で再取得、取得失敗時は古くても使う |
+| FormEntryCache | `slug`(主キー)、`form_id`、`payload`(入口 API の応答)、`fetched_at` | forms の入口 API の複製(読み取り用)。AC-031-3 の有効期間を過ぎたら再取得、取得失敗時は古くても使う |
 | FormSnapshot | `version_id`(主キー)、`form_id`、`version_no`、`definition`(JSONB)、`fetched_at` | forms の公開版の複製。公開版は不変なので再取得しない |
 | Session | `id`(= 回答セッションID)、`form_id`、`slug`、`version_id`(FormSnapshot、プレビューは null)、`preview_definition`(プレビューのみ)、`status`(`in_progress`・`submitted`)、`is_preview`、`started_at`、`last_activity_at`、`submitted_at`、`current_section_id`、`section_history`(表示したセクション ID の配列)、`draft_answers`(JSONB)、`prefilled_item_ids`、`logging_opted_out`、`opted_out_at`、`user_agent`(512 文字まで)、`device_type`、`shuffle_seed` | インデックス:(`form_id`, `started_at`)、(`form_id`, `status`, `submitted_at`) |
 | Response | `session_id`(主キー、Session と 1 対 1)、`form_id`、`version_id`、`answers`(JSONB)、`submitted_at` | 送信時に作成 |
@@ -1126,7 +1127,7 @@ iPadOS 13 以降の Safari は PC と同じ User-Agent を送るため `desktop`
 | .rtf | 先頭が `{\rtf` |
 | .docx .xlsx .pptx .odt .ods .odp | 先頭が ZIP のシグネチャ(`PK\x03\x04`) |
 | .doc .xls .ppt | 先頭が OLE2 のシグネチャ(`D0 CF 11 E0 A1 B1 1A E1`) |
-| 上記以外 | filetype が判定した種類の拡張子が、ファイルの拡張子と一致する |
+| 上記以外 | filetype が判定した種類の拡張子が、ファイルの拡張子と一致する。filetype は JPEG を `jpg` と判定するため、`.jpeg` は `jpg` とみなす |
 
 #### 回答画面の入力要素・回答値・CSV での表現
 
@@ -1335,8 +1336,8 @@ events は保存するイベントの `session_id`・`form_id`・`version_id` �
 | ログ | 標準出力に JSON 1 行で出す。項目:`ts`、`level`、`service`、`logger`、`msg`、`request_id`、`method`、`path`(クエリ文字列を除く)、`status`、`duration_ms`、`user_id`(作成者)、`session_id`(回答者)。回答内容・事前入力の値・ファイル名・トークン・Cookie・メールアドレスは出さない(NFR-033) |
 | リクエスト ID | Caddy が `X-Request-ID` を付ける(既にあれば引き継ぐ)。各サービスはログに出し、内部 API 呼び出しにも付ける。Outbox のメッセージにも `request_id` として記録する(5.2) |
 | 回数制限 | クライアントの IP アドレスは、Caddy が付ける `X-Forwarded-For` の最後の値を使う(Caddy は受け取った値の末尾に接続元の IP を加えるため、最後の値は偽装できない)。カウンターは responses の DB の `RateLimitBucket` に、「秘密鍵と日付から作った鍵による IP アドレスの HMAC-SHA256」をキーとして 1 分単位で数える(gunicorn のワーカー間で共有するため)。5 分より古い行は削除する |
-| ヘルスチェック | 各公開パス直下の `healthz`(例:`/f/healthz`。プロセスの生存のみ、外部公開)と `/internal/{service}/readyz`(DB 接続を確認、内部のみ)。docker compose の healthcheck とデプロイ後の確認に使う |
-| 監視・通知 | 外部の死活監視(【仮定】UptimeRobot 無料プラン、5 分間隔。Q-11)が各 `healthz` を監視し Slack に通知する。ERROR 以上のログは `libs/nutfes_common` のハンドラーが Slack の Webhook に送る(同じメッセージは 1 分に 1 件まで) |
+| ヘルスチェック | 各公開パス直下の `healthz`(例:`/f/healthz`。プロセスの生存のみ、外部公開)と `/internal/{service}/readyz`(DB 接続を確認、内部のみ)。responses だけは、これに加えて `/f/readyz`(responses の DB への接続を確認、外部公開。本文は `ok` だけで、失敗時は 503)を置き、外部監視と NFR-060 の停止時間の計測に使う。docker compose の healthcheck とデプロイ後の確認に使う |
+| 監視・通知 | 外部の死活監視(【仮定】UptimeRobot 無料プラン、5 分間隔。Q-11)が各 `healthz` と `/f/readyz` を監視し Slack に通知する。ERROR 以上のログは `libs/nutfes_common` のハンドラーが Slack の Webhook に送る(同じメッセージは 1 分に 1 件まで) |
 | 内部 HTTP クライアント | httpx を使う。タイムアウトは接続 1 秒・読み取り 3 秒(exports の一覧取得は 10 秒)。GET は接続エラーと 5xx のときに 2 回まで再試行する(0.2 秒・0.5 秒後)。状態を変える連携は Outbox で行い、同期 POST はしない |
 | 設定 | すべて環境変数で渡す。サービスごとの一覧を `services/<サービス>/README.md` と `deploy/.env.example` に書く |
 | マイグレーション | 後方互換を保つ(列の追加 → コードの切り替え → 不要な列の削除を別リリースに分ける)。デプロイ時はアプリの切り替え前に `migrate` を実行する |
@@ -1567,7 +1568,7 @@ events は保存するイベントの `session_id`・`form_id`・`version_id` �
 | AC-036-4 | `test_double_submit_is_idempotent` | I | — |
 | AC-036-5 | `test_visit_after_submit_starts_new_session` | I | — |
 | AC-036-6 | `test_done_without_submission_redirects` | I | — |
-| AC-036-7 | `test_submit_revalidates_all_visible_sections` | I | 戻って属性を変えたケース |
+| AC-036-7 | `test_submit_revalidates_all_visible_sections` | I | 戻って属性を変えたケース。`validation.failed` と `section.navigated`(`direction=error`)がこの順に Outbox に積まれること |
 | AC-037-1 | `test_progress_percent` | U・I | — |
 | AC-037-2 | `test_progress_hidden_for_single_section_or_disabled` | I | — |
 | AC-037-3 | `test_progress_recomputed_after_condition_change` | U | — |
@@ -1588,7 +1589,7 @@ events は保存するイベントの `session_id`・`form_id`・`version_id` �
 | AC-041-2 | `test_logger_focus_blur` | E | — |
 | AC-041-3 | `test_logger_answer_change_sends_ids_and_text_length_only` | E | 入力文字列が送信本文に含まれないこと |
 | AC-041-4 | `test_logger_batches_and_uses_beacon_on_pagehide` | E | — |
-| AC-041-5 | `test_logger_retry_policy_by_status` | E | ネットワークエラー・5xx・429・401・400 をパラメーター化。501 件目で最古が捨てられること |
+| AC-041-5 | `test_logger_retry_policy_by_status` | E | ネットワークエラー・5xx・429・401・400 をパラメーター化。501 件目で最古が捨てられること。101 件以上を保持した状態からの再送が 100 件以内に分かれること |
 | AC-041-6 | `test_submit_succeeds_when_events_down` | E | — |
 | AC-041-7 | `test_logger_seq_continuous_per_page_load` | E | ページごとに `page_load_id` が変わり、再送で `seq` が変わらないこと |
 | AC-041-8 | `test_opted_out_page_has_no_logger` | I | — |
@@ -1605,7 +1606,7 @@ events は保存するイベントの `session_id`・`form_id`・`version_id` �
 | AC-044-2 | `test_option_shuffle_keeps_other_last` | U | — |
 | AC-044-3 | `test_grid_row_shuffle_is_stable_per_session` | U | — |
 | AC-045-1 | `test_preview_uses_draft` | I | — |
-| AC-045-2 | `test_preview_has_no_outbox_or_logger` | I | — |
+| AC-045-2 | `test_preview_has_no_outbox_or_logger` | I | 送信で Response が作られず、`/f/{slug}/preview/done` に移ること |
 | AC-045-3 | `test_preview_requires_can_edit` | I | — |
 | AC-046-1 | `test_sessions_api_returns_page` | I・C | — |
 | AC-046-2 | `test_sessions_api_status_and_order` | I | `order=submitted_at` と `status=all` の組み合わせが 400 になること |
@@ -1645,7 +1646,7 @@ events は保存するイベントの `session_id`・`form_id`・`version_id` �
 | AC-061-3 | `test_value_formatting_per_type` | U | 5.5 の表を網羅 |
 | AC-061-4 | `test_hidden_question_is_blank` | U | — |
 | AC-062-1 | `test_include_unsubmitted_rows` | I | — |
-| AC-063-1 | `test_events_csv_columns` | I | — |
+| AC-063-1 | `test_events_csv_columns` | I | サーバーイベントで `ページ読み込みID`・`連番`・`クライアント時刻` が空欄になること |
 | AC-063-2 | `test_events_csv_uses_version_titles` | U | — |
 | AC-064-1 | `test_sessions_csv_columns` | I | — |
 | AC-064-2 | `test_sessions_csv_column_rules` | U | FR-064 の表の行ごと |
@@ -1913,8 +1914,8 @@ AI レビューの指摘が誤りだと実装セッションが判断した場�
 
 **T-006〜T-009 forms・responses・events・exports の雛形**
 - 対象:T-006 forms、T-007 responses、T-008 events、T-009 exports(1 タスク 1 PR。`cross-service` が必要:`ci.yml` にサービスを追加する) / 要件:5.9、NFR-011〜013 / 接頭辞:`chore:` / 想定行数:各 250 / 依存:T-005
-- 作業内容:T-005 と同じ構成(CSRF Cookie の名前・パスはサービスごとに変える)を各サービスに作る。responses は Outbox ワーカー用のコンテナ定義を含める
-- 先に書くテスト:T-005 と同じ
+- 作業内容:T-005 と同じ構成(CSRF Cookie の名前・パスはサービスごとに変える)を各サービスに作る。responses は Outbox ワーカー用のコンテナ定義と `/f/readyz`(5.9)を含める
+- 先に書くテスト:T-005 と同じ。responses は、DB に接続できないとき `/f/readyz` が 503 を返すこと
 - 完了条件:各サービスの CI が成功する
 
 **T-010 ローカル実行環境**
@@ -2135,7 +2136,7 @@ AI レビューの指摘が誤りだと実装セッションが判断した場�
 - 対象:events / 要件:FR-053、FR-054 / 接頭辞:`feat:` / 想定行数:550 / 依存:T-041
 - 作業内容:カーソル方式の一覧、セッション要約の計算(5.4 の定義)
 - 先に書くテスト:AC-053-1〜2、AC-054-1〜2
-- 完了条件:30 万件のイベントで要約 API の全ページ取得が 30 秒以内(結合テストで計測)
+- 完了条件:—(30 万件のイベントでの要約 API の所要時間は T-067 で計測する)
 
 **T-046 responses:回答データ内部 API**
 - 対象:responses / 要件:FR-046 / 接頭辞:`feat:` / 想定行数:400 / 依存:T-035
@@ -2175,13 +2176,13 @@ AI レビューの指摘が誤りだと実装セッションが判断した場�
 
 **T-052 本番構成・バックアップ・監視**
 - 対象:リポジトリ共通(`deploy/`) / 要件:NFR-010・060・061、10章 / 接頭辞:`chore:` / 想定行数:450 / 依存:T-051、Q-09・Q-11・Q-18 の決定
-- 作業内容:本番・ステージング用の compose の差分、TLS・HSTS、バックアップスクリプト(10.2。オフサイトの世代管理を含む)、外部監視と Slack 通知の設定手順
+- 作業内容:本番・ステージング用の compose の差分、TLS・HSTS、バックアップスクリプト(10.2。オフサイトの世代管理を含む)とその定期実行の定義 `deploy/crontab`(サーバーの crontab に登録する)、外部監視と Slack 通知の設定手順
 - 先に書くテスト:バックアップ・復元スクリプトの結合テスト(ステージングで取得 → 空の DB に復元 → 件数一致)
 - 完了条件:ステージングで復元訓練を 1 回行った記録を PR に添付する
 
 **T-053 forms:フォームの完全削除と Outbox**
-- 対象:forms / 要件:FR-024 / 接頭辞:`feat:` / 想定行数:450 / 依存:T-028
-- 作業内容:削除画面、forms の Outbox モデルとワーカー(responses と同じ方式)
+- 対象:forms(`cross-service` が必要:`deploy/` の compose も変更する) / 要件:FR-024 / 接頭辞:`feat:` / 想定行数:450 / 依存:T-028、T-052
+- 作業内容:削除画面、forms の Outbox モデルとワーカー(responses と同じ方式)、`deploy/` の compose(T-010 のローカル用と T-052 の本番・ステージング用)への forms のワーカーのコンテナの追加
 - 先に書くテスト:AC-024-1〜2、forms のワーカーの配信テスト
 - 完了条件:—
 
@@ -2224,8 +2225,8 @@ AI レビューの指摘が誤りだと実装セッションが判断した場�
 - 完了条件:E-01・E-02・E-07 にファイルアップロードを加え、CI の E2E ジョブで成功する
 
 **T-060 responses:未送信の回答セッションのファイル削除**
-- 対象:responses / 要件:FR-048 / 接頭辞:`feat:` / 想定行数:200 / 依存:T-059
-- 作業内容:`purge_stale_uploads` コマンドと日次実行の設定
+- 対象:responses(`cross-service` が必要:`deploy/crontab` も変更する) / 要件:FR-048 / 接頭辞:`feat:` / 想定行数:200 / 依存:T-052、T-059
+- 作業内容:`purge_stale_uploads` コマンドと、その日次実行(毎日 4:00)の `deploy/crontab` への追加
 - 先に書くテスト:AC-048-1
 - 完了条件:—
 
@@ -2261,7 +2262,7 @@ AI レビューの指摘が誤りだと実装セッションが判断した場�
 
 **T-066 運用状況確認コマンド**
 - 対象:responses / 要件:NFR-064 / 接頭辞:`feat:` / 想定行数:250 / 依存:T-042
-- 作業内容:`python manage.py festival_status --form {slug}`(直近 2 時間の 10 分ごとの開始数・送信数、Outbox の未送信・失敗件数)
+- 作業内容:`python manage.py festival_status --form <slug>`(直近 2 時間の 10 分ごとの開始数・送信数、Outbox の未送信・失敗件数)
 - 先に書くテスト:集計結果の結合テスト
 - 完了条件:—
 
@@ -2269,10 +2270,10 @@ AI レビューの指摘が誤りだと実装セッションが判断した場�
 - 対象:リポジトリ共通(`loadtest/`) / 要件:NFR-001・002 / 接頭辞:`test:` / 想定行数:300 / 依存:T-050
 - 作業内容:Locust のシナリオ(回答セッション開始 → 3 セクション遷移 → 送信、行動ログの送信)、負荷試験用データの生成コマンド
 - 先に書くテスト:シナリオが 1 ユーザーで最後まで成功することを確認するテスト
-- 完了条件:ステージングで設計値の負荷試験を行い、NFR-001 と NFR-002(負荷試験用データでの CSV 生成時間)の結果を PR に記録する
+- 完了条件:ステージングで設計値の負荷試験を行い、NFR-001 と NFR-002(負荷試験用データでの CSV 生成時間)の結果と、負荷試験用データ(30 万イベント)で events のセッション要約 API の全ページ取得が 30 秒以内であることを PR に記録する
 
 **T-068 運用手順書**
-- 対象:docs / 要件:10章 / 接頭辞:`doc:` / 想定行数:400 / 依存:T-052、T-066
+- 対象:リポジトリ共通(`docs/`) / 要件:10章 / 接頭辞:`doc:` / 想定行数:400 / 依存:T-052、T-066
 - 作業内容:`docs/runbook.md`(10.1 の監視・障害対応、10.2 の復元手順、10.3 の削除手順、Google Form の予備フォームへの切り替え手順)
 - 先に書くテスト:なし(ドキュメント)
 - 完了条件:開発者本人が手順書だけを見てステージングで復元と予備フォームへの切り替えを行えた記録を PR に添付する
@@ -2322,7 +2323,7 @@ AI レビューの指摘が誤りだと実装セッションが判断した場�
 
 | 方法 | 間隔 | 見るもの |
 |---|---|---|
-| 外部の死活監視 → Slack | 5 分(自動) | 各 `healthz` |
+| 外部の死活監視 → Slack | 5 分(自動) | 各 `healthz` と `/f/readyz` |
 | ERROR ログ → Slack | 随時(自動) | 例外、Outbox の配信失敗 |
 | `festival_status`(T-066) | 1 時間ごと(手動) | 10 分ごとの開始数・送信数の急な変化、Outbox の未送信が 100 件未満、失敗が 0 件 |
 | `docker stats`・`df -h` | 1 時間ごと(手動) | CPU・メモリ・ディスク |
@@ -2331,7 +2332,8 @@ AI レビューの指摘が誤りだと実装セッションが判断した場�
 
 | 事象 | 検知 | 一次対応(開発者本人) | 判断 |
 |---|---|---|---|
-| 回答画面が開けない(responses・Caddy・サーバーの停止) | 死活監視 | コンテナの再起動 → ログ確認 → 直前のデプロイが原因なら `rollback.yml` | 15 分以内に復旧しなければ、指示役が予備フォームへの切り替えを判断 |
+| 回答画面が開けない(responses・Caddy・サーバーの停止) | 死活監視 | コンテナの再起動 → ログ確認 → 直前のデプロイが原因なら `rollback.yml` | NFR-060 の基準で予備フォームに切り替える(判断する人は G8) |
+| PostgreSQL の停止 | 死活監視(`/f/readyz`)・ERROR ログ | PostgreSQL のコンテナの再起動 → ログ・ディスクの確認 → 戻らなければ 10.2 の手順で復元 | 回答画面が使えない場合は NFR-060 の基準で予備フォームに切り替える(判断する人は G8) |
 | events の停止 | 死活監視 | 再起動。回答は継続でき(NFR-062)、復旧後にクライアントと Outbox が再送する | 開発者本人 |
 | forms の停止 | 死活監視 | 再起動。キャッシュのあるフォームは回答を継続できる | 開発者本人 |
 | Outbox の配信失敗が増える | Slack・`festival_status` | events の状態を確認し、復旧後に `run_outbox_worker --retry-failed` | 開発者本人 |
@@ -2376,7 +2378,7 @@ AI レビューの指摘が誤りだと実装セッションが判断した場�
 | G5 | 開発完了判定 | 2027-03-31 | 指示役 | Should の未完了分の扱いが決まっている。負荷試験(NFR-001・002)に合格している。復元訓練が済み、運用手順書がある |
 | G6 | 試験運用開始 | 2027-04 上旬 | 指示役 | 本番環境・監視・バックアップが稼働している。試験運用のフォームの行動ログ説明文が承認されている |
 | G7 | 本番リリース承認 | 2027-08 中旬 | 指示役 | リハーサルが成功している。本番環境で負荷試験に合格している。行動ログ説明文・プライバシーポリシーが確定している(Q-01・Q-22)。予備フォームの準備が済んでいる。本番に関わる未決事項が 0 件。pip-audit の High 以上が 0 件 |
-| G8 | 本番当日の判断 | 本番期間中 | 指示役(不在時は開発者本人) | 回答できない状態が 15 分以上続く場合、予備フォームへ切り替える。受付の一時停止の判断 |
+| G8 | 本番当日の判断 | 本番期間中 | 指示役(不在時は開発者本人) | 回答できない状態が NFR-060 の切り替えの基準に当たる場合、予備フォームへ切り替える。受付の一時停止の判断 |
 | G9 | データ削除の承認 | 本番終了から 1 年後 | 指示役 | CSV の保管状況を確認し、10.3 の削除を実行してよいと判断する |
 
 **随時のゲート**:本書を変更する PR(`doc:`)、`contracts/` の非互換変更、承認済み一覧にない依存の追加、`size-exception`・`cross-service`・`test-change-approved` のラベル付与は、指示役の承認を必要とする。
@@ -2487,7 +2489,7 @@ AI レビューの指摘が誤りだと実装セッションが判断した場�
 | Q-22 | 行動ログ説明文・プライバシーポリシーの文面 | T-026 で定型文の案を作り、G7 で確定する | FR-043 | 指示役 | G7 |
 | Q-23 | Google のログインに使う OAuth クライアントを作る Google Cloud プロジェクトと、その管理者 | 委員会の Google アカウントで作る | FR-001 | 指示役 | 2026-12-25(W3 の T-014 着手前) |
 | Q-24 | GitHub の Organization での設定権限(ブランチ保護、Environments、GHCR、Secrets、セルフホストランナー) | 指示役が設定する | 7章 | 指示役 | 2026-12-25 |
-| Q-25 | 予備フォームに切り替えている間を停止時間に数えるか | 数えない(切り替えまでの時間だけを数える)。数える場合は、RTO 1 時間と両立しないため NFR-060 の目標値を見直す | NFR-060、SM-5 | 指示役 | G1 |
+| Q-25 | 停止時間の数え方と目標値 | 予備フォームに切り替えている間は数えない(切り替えまでの時間だけを数える)。目標値は切り替え 1 回分を見込んだ 30 分とする。切り替えている間も数える場合は、RTO 1 時間と両立しないため NFR-060 の目標値を見直す | NFR-060、SM-5 | 指示役 | G1 |
 
 ### 13.2 ホスティング先の候補比較
 
