@@ -8,11 +8,11 @@
 
 #### フェーズ 0:基盤・認証(W1〜W3)
 
-**T-001 `CLAUDE.md`・PR テンプレート・AI レビュー用プロンプトの作成**
+**T-001 PR テンプレート・コードの AI レビュー用 Skill の作成**
 - 対象:リポジトリ共通 / 要件:2章・8章・12章 / 接頭辞:`doc:` / 想定行数:300 / 依存:G1
-- 作業内容:`CLAUDE.md`(12.3 の構成)、`.github/pull_request_template.md`、`.github/CODEOWNERS`、`docs/prompts/review-code.md`(8.1 のチェックリストと 8.2 の出力形式)を作る。`review-doc.md`(PR #1 で作成済み)は、`review-code.md` と形式をそろえる必要があれば直す
+- 作業内容:`.github/pull_request_template.md`(`Closes #<Issue 番号>` の欄を含む)、`.github/CODEOWNERS`、`.claude/skills/review-code/SKILL.md`(8.1 のチェックリストと 8.2 の出力形式)を作る。`CLAUDE.md` と `.claude/skills/review-doc/`・`implement-task/` は作成済みで、`review-code` と形式をそろえる必要があれば直す
 - 先に書くテスト:なし(ドキュメント)
-- 完了条件:T-002 の PR で `review-code.md` を使ってレビューし、指摘の形式が 8.2 のとおりになることを確かめた結果を T-002 の PR に記録する
+- 完了条件:T-002 の PR で `/review-code` を使ってレビューし、指摘の形式が 8.2 のとおりになることを確かめた結果を T-002 の PR に記録する
 
 **T-002 モノレポ共通設定**
 - 対象:リポジトリ共通 / 要件:5.10 / 接頭辞:`chore:` / 想定行数:250 / 依存:T-001

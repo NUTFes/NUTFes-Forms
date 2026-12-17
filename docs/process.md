@@ -16,7 +16,7 @@
 
 ### 8.1 AI レビューの観点
 
-AI レビューは、実装を行ったものとは別の**新しい Claude Code のセッション**で行う(サブエージェントは使わない)。レビュー用のプロンプトは `docs/prompts/review-code.md`(T-001 で作成)と `docs/prompts/review-doc.md`(PR #1 で作成済み)に置く。
+AI レビューは、実装を行ったものとは別の**新しい Claude Code のセッション**で行う(サブエージェントは使わない)。レビューの手順は Skill の `.claude/skills/review-code/`(T-001 で作成)と `.claude/skills/review-doc/`(作成済み)に置く。
 
 **コード用チェックリスト**
 
@@ -59,7 +59,7 @@ flowchart LR
 
 1. **実装**:実装セッションの Claude Code が 9.1 の手順で実装し、Draft PR を作る。PR 本文は `.github/pull_request_template.md` に従う(タスク ID、要件 ID、作業内容、AC とテストの対応、変更行数、仕様との差分、確認方法)
 2. **CI**:`pr-meta`(7.2 のステージ 2)と `ci-passed`(ステージ 3〜10 の集約)が通ることを確認する(`ai-reviewed` の検査は Draft では行わない)
-3. **AI レビュー**:開発者本人が新しいターミナルで Claude Code を新規に起動し、`docs/prompts/review-code.md`(ドキュメントの PR は `review-doc.md`)に PR 番号を渡して実行する。レビューセッションは `gh pr diff` と仕様書を読み、指摘を `R-1`、`R-2` … の番号付きで PR にコメントする。各指摘には観点番号(C-1 など)、場所、理由、修正案を書く
+3. **AI レビュー**:開発者本人が Claude Code を新しいセッションで起動し、`/review-code <PR 番号>`(ドキュメントの PR は `/review-doc <PR 番号>`)を実行する(起動のコマンドは各 Skill に書く)。レビューセッションは `gh pr diff` と仕様書を読み、指摘を `R-1`、`R-2` … の番号付きで PR にコメントする。各指摘には観点番号(C-1 など)、場所、理由、修正案を書く
 4. **修正**:実装セッション(または `CLAUDE.md` を読み込んだ新しい実装セッション)が指摘をすべて修正し、指摘番号ごとに対応コミットを PR に返信する。修正が 100 行を超えたか設計を変えた場合は、新しいセッションで AI レビューをやり直す
 5. **引き渡し**:開発者本人が `ai-reviewed` ラベルを付け、Ready for review にして指示役にレビューを依頼する(ラベルの付与と Ready for review で `pr-meta.yml` が再実行される。`ci.yml` はラベルでは再実行しない(7.1))
 6. **指示役のレビュー**:8.3 の観点でレビューする。変更依頼があれば 4 に戻る
