@@ -125,12 +125,17 @@ sequenceDiagram
 
 ```
 /
-├─ CLAUDE.md                     # エージェントの作業記録(12.3)
+├─ CLAUDE.md                     # エージェントのガードレールと作業記録(12章)
+├─ .claude/skills/               # 作業手順の Skill(タスクの実装、AI レビュー)
 ├─ docs/
-│  ├─ spec.md                    # 本書
+│  ├─ README.md                  # 仕様書の目次(章・節とファイルの対応)
+│  ├─ overview.md・process.md・tasks.md・testing.md・operations.md・open-questions.md
+│  ├─ requirements/              # 機能要件(サービスごと)・非機能要件
+│  ├─ design/                    # 設計(5章・7章)
+│  ├─ archive/                   # 仕様ではない過去の記録
 │  ├─ adr/                       # 設計判断の記録
 │  ├─ runbook.md                 # 運用手順書(T-068)
-│  └─ prompts/                   # AI レビューなどのプロンプト
+│  └─ prompts/                   # 仕様書作成の依頼文
 ├─ contracts/
 │  ├─ openapi/                   # auth.yaml, forms.yaml, responses.yaml, events.yaml, exports.yaml
 │  ├─ schemas/                   # form-definition.v1.json, messages/*.json, events/*.json
