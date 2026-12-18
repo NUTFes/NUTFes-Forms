@@ -57,7 +57,7 @@ flowchart LR
   G -->|承認 + CI 成功| H[開発者本人が squash マージ]
 ```
 
-1. **実装**:実装セッションの Claude Code が 9.1 の手順で実装し、Draft PR を作る。PR 本文は `.github/pull_request_template.md` に従う(タスク ID、要件 ID、作業内容、AC とテストの対応、変更行数、仕様との差分、確認方法)
+1. **実装**:実装セッションの Claude Code が 9.1 の手順で実装し、Draft PR を作る。PR 本文は `.github/pull_request_template.md` に従う(タスク ID と担当 Issue(`Closes #<Issue 番号>`)、要件 ID、作業内容、AC とテストの対応、変更行数、仕様との差分、確認方法)
 2. **CI**:`pr-meta`(7.2 のステージ 2)と `ci-passed`(ステージ 3〜10 の集約)が通ることを確認する(`ai-reviewed` の検査は Draft では行わない)
 3. **AI レビュー**:開発者本人が Claude Code を新しいセッションで起動し、`/review-code <PR 番号>`(ドキュメントの PR は `/review-doc <PR 番号>`)を実行する(起動のコマンドは各 Skill に書く)。レビューセッションは `gh pr diff` と仕様書を読み、指摘を `R-1`、`R-2` … の番号付きで PR にコメントする。各指摘には観点番号(C-1 など)、場所、理由、修正案を書く
 4. **修正**:実装セッション(または `CLAUDE.md` を読み込んだ新しい実装セッション)が指摘をすべて修正し、指摘番号ごとに対応コミットを PR に返信する。修正が 100 行を超えたか設計を変えた場合は、新しいセッションで AI レビューをやり直す

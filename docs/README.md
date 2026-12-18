@@ -7,10 +7,10 @@
 | 対象リポジトリ | https://github.com/NUTFes/NUTFes-Forms.git(モノレポ) |
 | 読者 | 開発者本人、指示役、Claude Code(実装・AI レビュー用セッション) |
 
-この文書と、次の表にある `docs/` 配下の文書をまとめて「仕様書」と呼ぶ(`docs/prompts/` と `docs/archive/` は含まない)。仕様書は、人間と AI エージェント(Claude Code)の両方が読んで作業する前提で書いている。
+この文書と、次の表にあるファイル(`docs/` 配下の文書、9.1 の `.claude/skills/implement-task/SKILL.md`、`CLAUDE.md` の 12 章)をまとめて「仕様書」と呼ぶ(`docs/prompts/` と `docs/archive/` は含まない)。仕様書は、人間と AI エージェント(Claude Code)の両方が読んで作業する前提で書いている。
 
 - 【仮定】と書かれた箇所は、情報不足のため仮に決めた内容である。13章の未決事項で人間が確定するまでは、この仮定に従って作業してよい
-- 仕様書と実装・`CLAUDE.md` の内容が食い違う場合は仕様書を正とし、食い違いを `CLAUDE.md` に記録して人間に確認する(12章)
+- 仕様書と、実装・`CLAUDE.md` の記録(決定事項・判明した前提・未解決事項・仕様との差分)が食い違う場合は仕様書を正とし、食い違いを `CLAUDE.md` に記録して人間に確認する(12章)
 - API とメッセージの詳細スキーマは `contracts/` 配下の OpenAPI / JSON Schema を正とする。仕様書はその要約と設計意図を示す
 - 仕様書で「開発方針 1〜10」「【プロジェクト情報】」と書いたものは、仕様書作成の依頼文 `docs/prompts/spec-request.md` の同名の節を指す
 
@@ -30,8 +30,8 @@
 | 5.4 | データモデル | [design/data-model.md](design/data-model.md) |
 | 5.5・5.7 | フォーム定義、時間帯・属性による切り替え | [design/form-definition.md](design/form-definition.md) |
 | 5.6・5.8 | 回答セッションID、ログインと権限管理 | [design/session-and-auth.md](design/session-and-auth.md) |
-| 6.1・6.3、E2E シナリオ | テストの種類と品質基準 | [testing.md](testing.md) |
-| 6.2 | 要件ごとに先に書くテスト | 各 [requirements/](requirements/)`<サービス>.md` の末尾 |
+| 6.1〜6.3 | テストの種類、6.2 の共通の説明と E2E シナリオ、品質基準 | [testing.md](testing.md) |
+| 6.2 のサービスごとの表 | 要件ごとに先に書くテスト | 各 [requirements/](requirements/)`<サービス>.md` の末尾 |
 | 7 章 | CI/CD パイプライン | [design/ci-cd.md](design/ci-cd.md) |
 | 8 章 | レビュープロセス | [process.md](process.md) |
 | 9.1 | タスクの作業手順と完了条件 | [`.claude/skills/implement-task/SKILL.md`](../.claude/skills/implement-task/SKILL.md) |
@@ -47,4 +47,4 @@
 ## 読む順番
 
 - **人が全体を知りたいとき**:[overview.md](overview.md) → [process.md](process.md) → 必要な要件・設計
-- **Claude Code がタスクを実装するとき**:`CLAUDE.md` → [tasks.md](tasks.md) の対象タスク → 対象サービスの要件(`requirements/<サービス>.md`)→ タスクの要件が参照する設計(`design/`)だけを読む。全ファイルを読む必要はない
+- **Claude Code がタスクを実装するとき**:9.1 の手順 1(`.claude/skills/implement-task/SKILL.md`)のとおりに読む
